@@ -1,126 +1,109 @@
-import gsap from "gsap";
-import { useRef } from "react";
+import React from "react";
 
-import Button from "./Button";
-import AnimatedTitle from "./AnimatedTitle";
-
-const FloatingImage = () => {
-  const frameRef = useRef(null);
-
-  const handleMouseMove = (e) => {
-    const { clientX, clientY } = e;
-    const element = frameRef.current;
-
-    if (!element) return;
-
-    const rect = element.getBoundingClientRect();
-    const xPos = clientX - rect.left;
-    const yPos = clientY - rect.top;
-
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-
-    const rotateX = ((yPos - centerY) / centerY) * -10;
-    const rotateY = ((xPos - centerX) / centerX) * 10;
-
-    gsap.to(element, {
-      duration: 0.3,
-      rotateX,
-      rotateY,
-      transformPerspective: 500,
-      ease: "power1.inOut",
-    });
-  };
-
-  const handleMouseLeave = () => {
-    const element = frameRef.current;
-
-    if (element) {
-      gsap.to(element, {
-        duration: 0.3,
-        rotateX: 0,
-        rotateY: 0,
-        ease: "power1.inOut",
-      });
-    }
-  };
-
+const EducationItem = ({ schoolLogo, schoolName, degree, year, description, skills, index }) => {
   return (
-    <div id="education" className="min-h-dvh w-screen bg-black text-blue-50">
-      <div className="flex size-full flex-col items-center py-10 pb-24">
-        <p className="font-general text-sm uppercase md:text-[10px]">
-          the multiversal ip world
-        </p>
-
-        <div className="relative size-full">
-          <AnimatedTitle
-            title="the st<b>o</b>ry of <br /> a hidden real<b>m</b>"
-            containerClass="mt-5 pointer-events-none mix-blend-difference relative z-10"
-          />
-
-          <div className="story-img-container">
-            <div className="story-img-mask">
-              <div className="story-img-content">
-                <img
-                  ref={frameRef}
-                  onMouseMove={handleMouseMove}
-                  onMouseLeave={handleMouseLeave}
-                  onMouseUp={handleMouseLeave}
-                  onMouseEnter={handleMouseLeave}
-                  src="/img/entrance.webp"
-                  alt="entrance.webp"
-                  className="object-contain"
-                />
-              </div>
-            </div>
-
-            {/* for the rounded corner */}
-            <svg
-              className="invisible absolute size-0"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                <filter id="flt_tag">
-                  <feGaussianBlur
-                    in="SourceGraphic"
-                    stdDeviation="8"
-                    result="blur"
-                  />
-                  <feColorMatrix
-                    in="blur"
-                    mode="matrix"
-                    values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9"
-                    result="flt_tag"
-                  />
-                  <feComposite
-                    in="SourceGraphic"
-                    in2="flt_tag"
-                    operator="atop"
-                  />
-                </filter>
-              </defs>
-            </svg>
+    <div
+      className='group bg-gray-900 bg-opacity-50 backdrop-blur-sm rounded-2xl border border-gray-700 p-6 mb-8 hover:bg-opacity-70 transition-all duration-300 relative'
+    >
+      <div className='flex items-center gap-6 mb-6'>
+        {schoolLogo && (
+          <div className='w-20 h-20 sm:w-24 sm:h-24 bg-white rounded-xl p-3 flex-shrink-0'>
+            <img src={schoolLogo} alt={`${schoolName} logo`} className='w-full h-full object-contain' />
           </div>
-        </div>
-
-        <div className="-mt-80 flex w-full justify-center md:-mt-64 md:me-44 md:justify-end">
-          <div className="flex h-full w-fit flex-col items-center md:items-start">
-            <p className="mt-3 max-w-sm text-center font-circular-web text-violet-50 md:text-start">
-              Where realms converge, lies Zentry and the boundless pillar.
-              Discover its secrets and shape your fate amidst infinite
-              opportunities.
-            </p>
-
-            <Button
-              id="realm-btn"
-              title="discover prologue"
-              containerClass="mt-5"
-            />
-          </div>
+        )}
+        <div className='flex-1'>
+          <h3 className='font-bold text-white text-xl sm:text-2xl lg:text-3xl leading-tight text-left'>{schoolName}</h3>
+          <p className='text-white font-semibold text-lg sm:text-xl mt-1 text-left'>{degree}</p>
+          <p className='text-gray-400 text-sm sm:text-base mt-1 text-left'>{year}</p>
         </div>
       </div>
+
+      <p className='text-gray-300 leading-relaxed mb-6 text-sm sm:text-base lg:text-lg text-left'>{description}</p>
+
+      {skills && skills.length > 0 && (
+        <div className='text-left'>
+          <p className='text-white font-semibold mb-3 text-sm sm:text-base text-left'>Skills:</p>
+          <div className='flex flex-wrap gap-2'>
+            {skills.map((skill, skillIndex) => (
+              <span
+                key={skillIndex}
+                className='px-3 py-1.5 bg-gray-800 text-gray-300 rounded-full text-xs sm:text-sm border border-gray-600 hover:border-blue-500 hover:text-blue-400 transition-colors duration-200'
+              >
+                {skill}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
-export default FloatingImage;
+const Education = () => {
+  const educationData = [
+    {
+      schoolLogo: "/img/youcode-logo.svg",
+      schoolName: 'YouCode',
+      degree: 'Full Stack Developer',
+      year: '2024 - Present',
+      description: 'Currently enhancing full-stack development skills through hands-on projects involving front-end and back-end technologies. Collaborating on innovative solutions for web applications and gaining experience with scalable system designs.',
+      skills: [
+        'HTML',
+        'CSS',
+        'JAVASCRIPT',
+        'TAILWIND',
+        'React',
+        'TYPESCRIPT',
+        'REACT NATIVE',
+        'NEXT.JS',
+        'VUE.JS',
+        'C',
+        'PHP',
+        'LARAVEL',
+        'EXPRESS.JS',
+        'NEST.JS',
+        'MYSQL',
+        'SQLITE',
+        'POSTGRESQL',
+        'MONGODB'
+      ]
+    },
+    {
+      schoolLogo: "/img/est-logo.svg",
+      schoolName: 'EST - École Supérieure de Technologie',
+      degree: 'Banking and Insurance Management',
+      year: '2023 - 2024',
+      description: 'Studied banking and insurance management, gaining comprehensive knowledge in accounting, finance, marketing, and business management principles.',
+      skills: [
+        'Accounting',
+        'Finance',
+        'Marketing',
+        'Banking',
+        'Insurance',
+        'Business Management'
+      ]
+    }
+  ];
+
+  return (
+    <div id="education" className="min-h-dvh w-screen bg-black text-blue-50 py-20">
+      <div className='text-center mb-10 relative'>
+        <h1 className="special-font hero-heading text-blue-50 text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4">
+          <b>Education</b>
+        </h1>
+
+        <div className='mt-10 md:mt-20 w-full max-w-screen-2xl mx-auto px-4'>
+          {educationData.map((education, index) => (
+            <EducationItem
+              key={`education-${index}`}
+              {...education}
+              index={index}
+            />
+          ))}
+        </div>
+      </div>  
+    </div>
+  );
+};
+
+export default Education;

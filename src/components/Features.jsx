@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { TiLocationArrow } from "react-icons/ti";
 import { FaGithub, FaGlobe, FaBuilding, FaLink } from "react-icons/fa";
+import axios from "axios";
 
 export const BentoTilt = ({ children, className = "" }) => {
   return (
@@ -20,9 +21,8 @@ export const GitHubReadmeCard = ({ githubUrl }) => {
     const fetchGitHubProfile = async () => {
       try {
         const username = githubUrl.split('/').pop();
-        const response = await fetch(`https://api.github.com/users/${username}`);
-        const data = await response.json();
-        setProfileData(data);
+        const response = await axios.get(`https://api.github.com/users/${username}`);
+        setProfileData(response.data);
       } catch (error) {
         console.error('Error fetching GitHub profile:', error);
       } finally {
@@ -44,18 +44,28 @@ export const GitHubReadmeCard = ({ githubUrl }) => {
   }
 
   return (
+    
     <div className="relative size-full overflow-hidden bg-gray-900">
+      
       <div className="relative z-10 size-full overflow-y-auto p-5 text-blue-50">
+        {/* Capsule Render Header */}
+        <img 
+            width="100%" 
+            src="https://capsule-render.vercel.app/api?type=waving&color=01C363&height=120&section=header" 
+            alt="Header"
+            className="mb-4"
+          />
+
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {/* Profile Information */}
           {profileData && (
-            <div className="mb-6">
+            <div className="mb-8 flex flex-col items-center text-center">
               {/* Profile Picture */}
               <div className="relative inline-block mb-4">
                 <img
                   src={profileData.avatar_url}
                   alt={profileData.name || profileData.login}
-                  className="w-32 h-32 rounded-full border-4 border-gray-700"
+                  className="w-32 h-32 rounded-full border-4 border-gray-700 mx-auto"
                 />
               </div>
 
@@ -69,13 +79,13 @@ export const GitHubReadmeCard = ({ githubUrl }) => {
 
               {/* Bio */}
               {profileData.bio && (
-                <p className="text-gray-300 text-sm mb-4">
+                <p className="text-gray-300 text-sm mb-4 max-w-md">
                   {profileData.bio}
                 </p>
               )}
 
               {/* Followers/Following */}
-              <div className="flex items-center gap-4 text-sm text-gray-400 mb-4">
+              <div className="flex items-center justify-center gap-4 text-sm text-gray-400 mb-4">
                 <div className="flex items-center gap-1">
                   <span className="font-semibold text-white">{profileData.followers}</span>
                   <span>followers</span>
@@ -88,7 +98,7 @@ export const GitHubReadmeCard = ({ githubUrl }) => {
               </div>
 
               {/* Links */}
-              <div className="space-y-2 text-sm text-gray-400 mb-4">
+              <div className="space-y-2 text-sm text-gray-400 mb-4 flex flex-col items-center">
                 {profileData.company && (
                   <div className="flex items-center gap-2">
                     <FaBuilding className="w-4 h-4" />
@@ -98,18 +108,11 @@ export const GitHubReadmeCard = ({ githubUrl }) => {
                 
               </div>
 
-              <hr className="my-4 border-gray-700" />
+              <hr className="my-4 border-gray-700 w-full" />
             </div>
           )}
 
-          {/* Capsule Render Header */}
-          <img 
-            width="100%" 
-            src="https://capsule-render.vercel.app/api?type=waving&color=01C363&height=120&section=header" 
-            alt="Header"
-            className="mb-4"
-          />
-
+          
           {/* Typing SVG Animation */}
           <img 
             width="100%" 
@@ -180,13 +183,13 @@ export const BentoCard = ({ src, imageSrc, title, description, isComingSoon, git
           className="absolute left-0 top-0 size-full object-cover object-center scale-125"
         />
       ) : (
-        <video
-          src={src}
-          loop
-          muted
-          autoPlay
+      <video
+        src={src}
+        loop
+        muted
+        autoPlay
           className="absolute left-0 top-0 size-full object-cover object-center scale-125"
-        />
+      />
       )}
       <div className={`relative z-10 flex size-full flex-col justify-between p-5 ${textBlack ? 'text-black' : 'text-blue-50'}`}>
         <div>
