@@ -77,7 +77,7 @@ body {
   }
 
   .about-image {
-    @apply absolute left-1/2 top-0 z-20 h-[60vh] w-96 origin-center -translate-x-1/2 overflow-hidden rounded-3xl md:w-[30vw];
+    @apply absolute left-1/2 top-0 z-20 h-[60vh] w-96 origin-center -translate-x-1/2 overflow-hidden rounded-lg md:w-[30vw];
   }
 
   .animated-title {
@@ -270,4 +270,53 @@ body {
     transform: translateY(66%) scale(0.65);
     opacity: 0.8;
   }
+}
+
+/* Scrolling text animation - smooth infinite loop */
+.scrolling-container {
+  display: inline-flex;
+  animation: scroll-x-smooth 40s linear infinite;
+  will-change: transform;
+}
+
+.scrolling-content {
+  flex-shrink: 0;
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+@keyframes scroll-x-smooth {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Hide default cursor in hero section, but allow it on links and navbar */
+#hero {
+  cursor: none;
+}
+
+#hero * {
+  cursor: none;
+}
+
+/* Allow cursor on links and interactive elements - must be more specific */
+.hero-link,
+.hero-link *,
+.hero-link-container,
+.hero-link-container *,
+#hero a[href],
+#hero a[href] *,
+#hero button,
+#hero button *,
+#hero [data-scroll-down],
+#hero [data-scroll-down] *,
+nav,
+nav *,
+nav a,
+nav button {
+  cursor: pointer !important;
 }

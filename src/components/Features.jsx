@@ -1,44 +1,159 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { TiLocationArrow } from "react-icons/ti";
+import { FaGithub, FaGlobe, FaBuilding, FaLink } from "react-icons/fa";
 
 export const BentoTilt = ({ children, className = "" }) => {
-  const [transformStyle, setTransformStyle] = useState("");
-  const itemRef = useRef(null);
-
-  const handleMouseMove = (event) => {
-    if (!itemRef.current) return;
-
-    const { left, top, width, height } =
-      itemRef.current.getBoundingClientRect();
-
-    const relativeX = (event.clientX - left) / width;
-    const relativeY = (event.clientY - top) / height;
-
-    const tiltX = (relativeY - 0.5) * 5;
-    const tiltY = (relativeX - 0.5) * -5;
-
-    const newTransform = `perspective(700px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale3d(.95, .95, .95)`;
-    setTransformStyle(newTransform);
-  };
-
-  const handleMouseLeave = () => {
-    setTransformStyle("");
-  };
-
   return (
     <div
-      ref={itemRef}
-      className={className}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={{ transform: transformStyle }}
+      className={`${className} transition-transform duration-300 ease-in-out hover:scale-[0.98]`}
     >
       {children}
     </div>
   );
 };
 
-export const BentoCard = ({ src, title, description, isComingSoon }) => {
+export const GitHubReadmeCard = ({ githubUrl }) => {
+  const [profileData, setProfileData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchGitHubProfile = async () => {
+      try {
+        const username = githubUrl.split('/').pop();
+        const response = await fetch(`https://api.github.com/users/${username}`);
+        const data = await response.json();
+        setProfileData(data);
+      } catch (error) {
+        console.error('Error fetching GitHub profile:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (githubUrl) {
+      fetchGitHubProfile();
+    }
+  }, [githubUrl]);
+
+  if (loading) {
+    return (
+      <div className="relative size-full overflow-hidden bg-gray-900 flex items-center justify-center">
+        <div className="text-blue-50">Loading...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative size-full overflow-hidden bg-gray-900">
+      <div className="relative z-10 size-full overflow-y-auto p-5 text-blue-50">
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          {/* Profile Information */}
+          {profileData && (
+            <div className="mb-6">
+              {/* Profile Picture */}
+              <div className="relative inline-block mb-4">
+                <img
+                  src={profileData.avatar_url}
+                  alt={profileData.name || profileData.login}
+                  className="w-32 h-32 rounded-full border-4 border-gray-700"
+                />
+              </div>
+
+              {/* Name and Handle */}
+              <h1 className="text-2xl font-bold text-white mb-1">
+                {profileData.name || profileData.login}
+              </h1>
+              <p className="text-gray-400 text-sm mb-3">
+                {profileData.login} · {profileData.bio?.includes('he/him') ? 'he/him' : ''}
+              </p>
+
+              {/* Bio */}
+              {profileData.bio && (
+                <p className="text-gray-300 text-sm mb-4">
+                  {profileData.bio}
+                </p>
+              )}
+
+              {/* Followers/Following */}
+              <div className="flex items-center gap-4 text-sm text-gray-400 mb-4">
+                <div className="flex items-center gap-1">
+                  <span className="font-semibold text-white">{profileData.followers}</span>
+                  <span>followers</span>
+                </div>
+                <span>·</span>
+                <div className="flex items-center gap-1">
+                  <span className="font-semibold text-white">{profileData.following}</span>
+                  <span>following</span>
+                </div>
+              </div>
+
+              {/* Links */}
+              <div className="space-y-2 text-sm text-gray-400 mb-4">
+                {profileData.company && (
+                  <div className="flex items-center gap-2">
+                    <FaBuilding className="w-4 h-4" />
+                    <span>{profileData.company}</span>
+                  </div>
+                )}
+                
+              </div>
+
+              <hr className="my-4 border-gray-700" />
+            </div>
+          )}
+
+          {/* Capsule Render Header */}
+          <img 
+            width="100%" 
+            src="https://capsule-render.vercel.app/api?type=waving&color=01C363&height=120&section=header" 
+            alt="Header"
+            className="mb-4"
+          />
+
+          {/* Typing SVG Animation */}
+          <img 
+            width="100%" 
+            src="https://readme-typing-svg.herokuapp.com/?color=01C363&size=35&center=true&vCenter=true&width=1000&lines=HELLO,+MY+NAME+is+Ibrahim+Lmlilas;I%27m+20+years+old;I+from+Morocco;I+am+a+Full+Stack+Developer;Laureate+at+Youcode.;Be+Welcome!+:%29)" 
+            alt="Typing Animation"
+            className="mb-4"
+          />
+
+          <hr className="my-4 border-gray-600" />
+
+          {/* GitHub Snake Animation */}
+          <picture className="w-full mt-4">
+            <source 
+              media="(prefers-color-scheme: dark)" 
+              srcSet="https://raw.githubusercontent.com/tobiasmeyhoefer/tobiasmeyhoefer/output/github-snake-dark.svg" 
+            />
+            <source 
+              media="(prefers-color-scheme: light)" 
+              srcSet="https://raw.githubusercontent.com/tobiasmeyhoefer/tobiasmeyhoefer/output/github-snake.svg" 
+            />
+            <img 
+              alt="github-snake" 
+              src="https://raw.githubusercontent.com/tobiasmeyhoefer/tobiasmeyhoefer/output/github-snake.svg" 
+              className="w-full h-auto"
+            />
+          </picture>
+
+          {/* GitHub Link Button */}
+          <a
+            href={githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-fit mx-auto mt-4 cursor-pointer items-center gap-2 rounded-full bg-black px-5 py-2 text-white hover:opacity-80 transition-opacity"
+          >
+            <FaGithub className="w-4 h-4" />
+            <p className="text-xs uppercase">View on GitHub</p>
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const BentoCard = ({ src, imageSrc, title, description, isComingSoon, githubUrl, projectUrl, textBlack }) => {
   const [cursorPosition, setCursorPosition] = useState({ x: 0, y: 0 });
   const [hoverOpacity, setHoverOpacity] = useState(0);
   const hoverButtonRef = useRef(null);
@@ -57,23 +172,51 @@ export const BentoCard = ({ src, title, description, isComingSoon }) => {
   const handleMouseLeave = () => setHoverOpacity(0);
 
   return (
-    <div className="relative size-full">
-      <video
-        src={src}
-        loop
-        muted
-        autoPlay
-        className="absolute left-0 top-0 size-full object-cover object-center"
-      />
-      <div className="relative z-10 flex size-full flex-col justify-between p-5 text-blue-50">
+    <div className="relative size-full overflow-hidden">
+      {imageSrc ? (
+        <img
+          src={imageSrc}
+          alt={title}
+          className="absolute left-0 top-0 size-full object-cover object-center scale-125"
+        />
+      ) : (
+        <video
+          src={src}
+          loop
+          muted
+          autoPlay
+          className="absolute left-0 top-0 size-full object-cover object-center scale-125"
+        />
+      )}
+      <div className={`relative z-10 flex size-full flex-col justify-between p-5 ${textBlack ? 'text-black' : 'text-blue-50'}`}>
         <div>
           <h1 className="bento-title special-font">{title}</h1>
           {description && (
-            <p className="mt-3 max-w-64 text-xs md:text-base">{description}</p>
+            <p className={`mt-3 max-w-64 text-xs md:text-base ${textBlack ? 'text-black' : 'text-white'}`}>{description}</p>
           )}
         </div>
 
-        {isComingSoon && (
+        {projectUrl ? (
+          <a
+            href={projectUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-fit cursor-pointer items-center gap-2 rounded-full bg-black px-5 py-2 text-white hover:opacity-80 transition-opacity"
+          >
+            <FaGlobe className="w-4 h-4" />
+            <p className="text-xs uppercase">Visit Site</p>
+          </a>
+        ) : githubUrl ? (
+          <a
+            href={githubUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-fit cursor-pointer items-center gap-2 rounded-full bg-black px-5 py-2 text-white hover:opacity-80 transition-opacity"
+          >
+            <FaGithub className="w-4 h-4" />
+            <p className="text-xs uppercase">View on GitHub</p>
+          </a>
+        ) : isComingSoon && (
           <div
             ref={hoverButtonRef}
             onMouseMove={handleMouseMove}
@@ -99,89 +242,74 @@ export const BentoCard = ({ src, title, description, isComingSoon }) => {
 };
 
 const Features = () => (
-  <section className="bg-black pb-52">
+  <section id="projects" className="bg-black pb-52">
     <div className="container mx-auto px-3 md:px-10">
-      <div className="px-5 py-32">
-        <p className="font-circular-web text-lg text-blue-50">
-          Into the Metagame Layer
-        </p>
+      <div className="px-5 py-20 flex flex-col items-center text-center">
+        <h1 className="special-font hero-heading text-blue-50 text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4">
+          <b>Projects</b>
+        </h1>
         <p className="max-w-md font-circular-web text-lg text-blue-50 opacity-50">
-          Immerse yourself in a rich and ever-expanding universe where a vibrant
-          array of products converge into an interconnected overlay experience
-          on your world.
+          A collection of my projects, showcasing expertise in both frontend and backend development, from modern web applications to robust server-side solutions.
         </p>
       </div>
 
-      <BentoTilt className="border-hsla relative mb-7 h-96 w-full overflow-hidden rounded-md md:h-[65vh]">
-        <BentoCard
-          src="videos/feature-1.mp4"
-          title={
-            <>
-              radia<b>n</b>t
-            </>
-          }
-          description="A cross-platform metagame app, turning your activities across Web2 and Web3 games into a rewarding adventure."
-          isComingSoon
-        />
-      </BentoTilt>
-
       <div className="grid h-[135vh] w-full grid-cols-2 grid-rows-3 gap-7">
         <BentoTilt className="bento-tilt_1 row-span-1 md:col-span-1 md:row-span-2">
-          <BentoCard
-            src="videos/feature-2.mp4"
-            title={
-              <>
-                zig<b>m</b>a
-              </>
-            }
-            description="An anime and gaming-inspired NFT collection - the IP primed for expansion."
-            isComingSoon
+          <GitHubReadmeCard
+            githubUrl="https://github.com/Ibrahim-Lmlilas"
           />
         </BentoTilt>
 
         <BentoTilt className="bento-tilt_1 row-span-1 ms-32 md:col-span-1 md:ms-0">
           <BentoCard
-            src="videos/feature-3.mp4"
+            src="videos/Frame-20.mp4"
             title={
               <>
-                n<b>e</b>xus
+                <b>CraftBid</b>
               </>
             }
-            description="A gamified social hub, adding a new dimension of play to social interaction for Web3 communities."
-            isComingSoon
+            description="CraftBid is an interactive online auction platform that modernizes the traditional marketplace experience. I contributed by developing the back-end with Laravel, the front-end with React, and containerizing the app using Docker."
+            githubUrl="https://github.com/Ibrahim-Lmlilas/craft"
           />
         </BentoTilt>
 
         <BentoTilt className="bento-tilt_1 me-14 md:col-span-1 md:me-0">
           <BentoCard
-            src="videos/feature-4.mp4"
+            src="videos/Square-Pics-[remix].mp4"
             title={
               <>
-                az<b>u</b>l
+                <b>Mini Games Retro</b>
               </>
             }
-            description="A cross-world AI Agent - elevating your gameplay to be more fun and productive."
-            isComingSoon
+            description="A collection of classic games like Snake, Tic Tac Toe, and Tetris with a modern retro pixel-art style. Built with HTML, CSS, and JavaScript, featuring smooth gameplay and interactive web design."
+            projectUrl="https://ibrahim-lmlilas.github.io/Play/"
           />
         </BentoTilt>
 
         <BentoTilt className="bento-tilt_2">
-          <div className="flex size-full flex-col justify-between bg-violet-300 p-5">
-            <h1 className="bento-title special-font max-w-64 text-black">
-              M<b>o</b>re co<b>m</b>ing s<b>o</b>on.
-            </h1>
-
-            <TiLocationArrow className="m-5 scale-[5] self-end" />
-          </div>
+          <BentoCard
+            imageSrc="img/image copy.png"
+            title={
+              <>
+                E-Market <b>API</b>
+              </>
+            }
+            description="E-commerce API with Express and MongoDB. Management of products, categories and users with comprehensive API documentation."
+            projectUrl="https://mern-demo-ccdhbshydtayhfdj.swedencentral-01.azurewebsites.net/api-docs/#/"
+            textBlack={true}
+          />
         </BentoTilt>
 
         <BentoTilt className="bento-tilt_2">
-          <video
-            src="videos/feature-5.mp4"
-            loop
-            muted
-            autoPlay
-            className="size-full object-cover object-center"
+        <BentoCard
+            src="videos/Showreel_-Web-gallery-[remix].mp4"
+            title={
+              <>
+                Job Dating <b>Platform</b>
+              </>
+            }
+            description="A job dating site. Built with MVC architecture, PHP, PostgreSQL, and Twig templates. It features an admin interface for company management, a job posting system, and a student portal."
+            textBlack={true}
           />
         </BentoTilt>
       </div>

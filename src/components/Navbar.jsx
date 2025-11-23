@@ -1,126 +1,125 @@
 import clsx from "clsx";
-import gsap from "gsap";
-import { useWindowScroll } from "react-use";
-import { useEffect, useRef, useState } from "react";
-import { TiLocationArrow } from "react-icons/ti";
+import { useEffect, useState, useRef } from "react";
 
-import Button from "./Button";
-
-const navItems = ["Nexus", "Vault", "Prologue", "About", "Contact"];
+const navItems = [
+  { name: "Hero", id: "hero" },
+  { name: "About", id: "about" },
+  { name: "Projects", id: "projects" },
+  { name: "Education", id: "education" },
+  { name: "Contact", id: "contact" },
+];
 
 const NavBar = () => {
-  // State for toggling audio and visual indicator
-  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
-  const [isIndicatorActive, setIsIndicatorActive] = useState(false);
+  const [activeSection, setActiveSection] = useState("hero");
+  const [barPosition, setBarPosition] = useState({ top: "0px", left: "-12px" });
+  const buttonRefs = useRef({});
 
-  // Refs for audio and navigation container
-  const audioElementRef = useRef(null);
-  const navContainerRef = useRef(null);
+  useEffect(() => {
+    const handleScroll = () => {
+      const sections = navItems.map((item) => {
+        const element = document.getElementById(item.id);
+        return element
+          ? {
+              id: item.id,
+              top: element.offsetTop,
+              bottom: element.offsetTop + element.offsetHeight,
+            }
+          : null;
+      }).filter(Boolean);
 
-  const { y: currentScrollY } = useWindowScroll();
-  const [isNavVisible, setIsNavVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
+      const scrollPosition = window.scrollY + window.innerHeight / 3;
 
-  // Toggle audio and visual indicator
-  const toggleAudioIndicator = () => {
-    setIsAudioPlaying((prev) => !prev);
-    setIsIndicatorActive((prev) => !prev);
+      for (const section of sections) {
+        if (scrollPosition >= section.top && scrollPosition < section.bottom) {
+          setActiveSection(section.id);
+          break;
+        }
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll);
+    handleScroll(); // Check initial position
+
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Update bar position when active section changes
+  useEffect(() => {
+    const updateBarPosition = () => {
+      const activeButton = buttonRefs.current[activeSection];
+      if (!activeButton) return;
+      
+      const buttonTop = activeButton.offsetTop;
+      const buttonHeight = activeButton.offsetHeight;
+      const barHeight = 20; // h-5 = 20px
+      const barTop = buttonTop + (buttonHeight - barHeight) / 2;
+      
+      setBarPosition({
+        top: `${barTop}px`,
+        left: "-12px",
+      });
+    };
+
+    // Use requestAnimationFrame to ensure DOM is ready
+    requestAnimationFrame(() => {
+      updateBarPosition();
+    });
+  }, [activeSection]);
+
+  const handleNavClick = (id) => {
+    const element = document.getElementById(id);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth" });
+      setActiveSection(id);
+    }
   };
 
-  // Manage audio playback
-  useEffect(() => {
-    if (isAudioPlaying) {
-      audioElementRef.current.play();
-    } else {
-      audioElementRef.current.pause();
-    }
-  }, [isAudioPlaying]);
-
-  useEffect(() => {
-    if (currentScrollY === 0) {
-      // Topmost position: show navbar without floating-nav
-      setIsNavVisible(true);
-      navContainerRef.current.classList.remove("floating-nav");
-    } else if (currentScrollY > lastScrollY) {
-      // Scrolling down: hide navbar and apply floating-nav
-      setIsNavVisible(false);
-      navContainerRef.current.classList.add("floating-nav");
-    } else if (currentScrollY < lastScrollY) {
-      // Scrolling up: show navbar with floating-nav
-      setIsNavVisible(true);
-      navContainerRef.current.classList.add("floating-nav");
-    }
-
-    setLastScrollY(currentScrollY);
-  }, [currentScrollY, lastScrollY]);
-
-  useEffect(() => {
-    gsap.to(navContainerRef.current, {
-      y: isNavVisible ? 0 : -100,
-      opacity: isNavVisible ? 1 : 0,
-      duration: 0.2,
-    });
-  }, [isNavVisible]);
-
   return (
-    <div
-      ref={navContainerRef}
-      className="fixed inset-x-0 top-4 z-50 h-16 border-none transition-all duration-700 sm:inset-x-6"
-    >
-      <header className="absolute top-1/2 w-full -translate-y-1/2">
-        <nav className="flex size-full items-center justify-between p-4">
-          {/* Logo and Product button */}
-          <div className="flex items-center gap-7">
-            <img src="/img/logo.png" alt="logo" className="w-10" />
+    <nav className="fixed left-0 top-0 z-50 flex h-screen flex-col justify-start pl-6 pt-6">
+      <div className="relative flex flex-col gap-6 items-start">
+        {/* Fixed active indicator bar - positioned absolutely */}
+        <div
+          className="absolute h-5 w-1 rounded-full transition-all duration-300 ease-in-out"
+          style={{
+            ...barPosition,
+            background: "linear-gradient(to bottom, #00FFFF, #007FFF, #DA70D6)",
+          }}
+        />
 
-            <Button
-              id="product-button"
-              title="Products"
-              rightIcon={<TiLocationArrow />}
-              containerClass="bg-blue-50 md:flex hidden items-center justify-center gap-1"
-            />
-          </div>
-
-          {/* Navigation Links and Audio Button */}
-          <div className="flex h-full items-center">
-            <div className="hidden md:block">
-              {navItems.map((item, index) => (
-                <a
-                  key={index}
-                  href={`#${item.toLowerCase()}`}
-                  className="nav-hover-btn"
-                >
-                  {item}
-                </a>
-              ))}
-            </div>
-
+        {navItems.map((item) => {
+          const isActive = activeSection === item.id;
+          const isHeroOrAboutActive = activeSection === "hero" || activeSection === "about";
+          
+          return (
             <button
-              onClick={toggleAudioIndicator}
-              className="ml-10 flex items-center space-x-0.5"
+              key={item.id}
+              ref={(el) => (buttonRefs.current[item.id] = el)}
+              onClick={() => handleNavClick(item.id)}
+              className="group relative flex items-center"
             >
-              <audio
-                ref={audioElementRef}
-                className="hidden"
-                src="/audio/loop.mp3"
-                loop
-              />
-              {[1, 2, 3, 4].map((bar) => (
-                <div
-                  key={bar}
-                  className={clsx("indicator-line", {
-                    active: isIndicatorActive,
-                  })}
-                  style={{
-                    animationDelay: `${bar * 0.1}s`,
-                  }}
-                />
-              ))}
+              {/* Nav item text */}
+              <span
+                className={clsx(
+                  "text-lg font-medium transition-colors duration-300 relative",
+                  {
+                    // If Hero or About is active: all items are black
+                    "text-black": isHeroOrAboutActive,
+                    // If Projects/Education/Contact is active: normal colors
+                    "text-white": !isHeroOrAboutActive && isActive,
+                    "text-gray-800 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-300":
+                      !isHeroOrAboutActive && !isActive,
+                  }
+                )}
+              >
+                {item.name}
+                {/* Hover underline */}
+                <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-current transition-all duration-300 ease-in-out group-hover:w-full"></span>
+              </span>
             </button>
+          );
+        })}
           </div>
         </nav>
-      </header>
-    </div>
   );
 };
 

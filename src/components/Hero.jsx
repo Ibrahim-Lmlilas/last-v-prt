@@ -1,172 +1,221 @@
-import gsap from "gsap";
-import { useGSAP } from "@gsap/react";
-import { ScrollTrigger } from "gsap/all";
-import { TiLocationArrow } from "react-icons/ti";
-import { useEffect, useRef, useState } from "react";
-
-import Button from "./Button";
-import VideoPreview from "./VideoPreview";
-
-gsap.registerPlugin(ScrollTrigger);
+import { useState, useEffect, useRef } from "react";
+import { FaGithub, FaLinkedin } from "react-icons/fa";
 
 const Hero = () => {
-  const [currentIndex, setCurrentIndex] = useState(1);
-  const [hasClicked, setHasClicked] = useState(false);
+  const scrollingText = ["IBRAHIM.LMLILAS  ","IBRAHIM.LMLILAS  ","IBRAHIM.LMLILAS  ","IBRAHIM.LMLILAS  "];
+  const [isInHero, setIsInHero] = useState(false);
+  const [isClicked, setIsClicked] = useState(false);
+  const [shouldShowCursor, setShouldShowCursor] = useState(false);
+  const heroRef = useRef(null);
+  const socialIconsRef = useRef(null);
+  const cursorRef = useRef(null);
 
-  const [loading, setLoading] = useState(true);
-  const [loadedVideos, setLoadedVideos] = useState(0);
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      if (heroRef.current) {
+        const rect = heroRef.current.getBoundingClientRect();
+        const isInside = (
+          e.clientX >= rect.left &&
+          e.clientX <= rect.right &&
+          e.clientY >= rect.top &&
+          e.clientY <= rect.bottom
+        );
+        
+        setIsInHero(isInside);
+        
+        if (isInside) {
+          // Check if mouse is over navbar
+          const navbar = document.querySelector('nav');
+          let isOverNavbar = false;
+          if (navbar) {
+            const navRect = navbar.getBoundingClientRect();
+            isOverNavbar = (
+              e.clientX >= navRect.left &&
+              e.clientX <= navRect.right &&
+              e.clientY >= navRect.top &&
+              e.clientY <= navRect.bottom
+            );
+          }
+          
+          // Check if mouse is over social icons
+          let isOverSocialIcons = false;
+          if (socialIconsRef.current) {
+            const socialRect = socialIconsRef.current.getBoundingClientRect();
+            isOverSocialIcons = (
+              e.clientX >= socialRect.left &&
+              e.clientX <= socialRect.right &&
+              e.clientY >= socialRect.top &&
+              e.clientY <= socialRect.bottom
+            );
+          }
+          
+          // Check if mouse is over scroll down button (bottom left)
+          const scrollDownButton = document.querySelector('[data-scroll-down]');
+          let isOverScrollButton = false;
+          if (scrollDownButton) {
+            const buttonRect = scrollDownButton.getBoundingClientRect();
+            isOverScrollButton = (
+              e.clientX >= buttonRect.left &&
+              e.clientX <= buttonRect.right &&
+              e.clientY >= buttonRect.top &&
+              e.clientY <= buttonRect.bottom
+            );
+          }
+          
+          // Show cursor only if not over navbar, social icons, or scroll button
+          const showCursor = !isOverNavbar && !isOverSocialIcons && !isOverScrollButton;
+          setShouldShowCursor(showCursor);
+          
+          // Update position directly using ref for instant response (no re-render)
+          if (cursorRef.current && showCursor) {
+            cursorRef.current.style.left = `${e.clientX}px`;
+            cursorRef.current.style.top = `${e.clientY}px`;
+          }
+        } else {
+          setShouldShowCursor(false);
+        }
+      }
+    };
 
-  const totalVideos = 4;
-  const nextVdRef = useRef(null);
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+    };
+  }, []);
 
-  const handleVideoLoad = () => {
-    setLoadedVideos((prev) => prev + 1);
+  const handleScrollDown = () => {
+    setIsClicked(true);
+    setIsInHero(false);
+    const aboutSection = document.getElementById("about");
+    if (aboutSection) {
+      aboutSection.scrollIntoView({ behavior: "smooth" });
+    }
+    // Reset after scroll animation completes
+    setTimeout(() => {
+      setIsClicked(false);
+    }, 1000);
   };
 
   useEffect(() => {
-    if (loadedVideos === totalVideos - 1) {
-      setLoading(false);
+    // Hide default cursor when in hero section
+    if (isInHero) {
+      document.body.style.cursor = "none";
+    } else {
+      document.body.style.cursor = "auto";
     }
-  }, [loadedVideos]);
-
-  const handleMiniVdClick = () => {
-    setHasClicked(true);
-
-    setCurrentIndex((prevIndex) => (prevIndex % totalVideos) + 1);
-  };
-
-  useGSAP(
-    () => {
-      if (hasClicked) {
-        gsap.set("#next-video", { visibility: "visible" });
-        gsap.to("#next-video", {
-          transformOrigin: "center center",
-          scale: 1,
-          width: "100%",
-          height: "100%",
-          duration: 1,
-          ease: "power1.inOut",
-          onStart: () => nextVdRef.current.play(),
-        });
-        gsap.from("#current-video", {
-          transformOrigin: "center center",
-          scale: 0,
-          duration: 1.5,
-          ease: "power1.inOut",
-        });
-      }
-    },
-    {
-      dependencies: [currentIndex],
-      revertOnUpdate: true,
-    }
-  );
-
-  useGSAP(() => {
-    gsap.set("#video-frame", {
-      clipPath: "polygon(14% 0, 72% 0, 88% 90%, 0 95%)",
-      borderRadius: "0% 0% 40% 10%",
-    });
-    gsap.from("#video-frame", {
-      clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
-      borderRadius: "0% 0% 0% 0%",
-      ease: "power1.inOut",
-      scrollTrigger: {
-        trigger: "#video-frame",
-        start: "center center",
-        end: "bottom center",
-        scrub: true,
-      },
-    });
-  });
-
-  const getVideoSrc = (index) => `videos/hero-${index}.mp4`;
+    
+    return () => {
+      document.body.style.cursor = "auto";
+    };
+  }, [isInHero]);
 
   return (
-    <div className="relative h-dvh w-screen overflow-x-hidden">
-      {loading && (
-        <div className="flex-center absolute z-[100] h-dvh w-screen overflow-hidden bg-violet-50">
-          {/* https://uiverse.io/G4b413l/tidy-walrus-92 */}
-          <div className="three-body">
-            <div className="three-body__dot"></div>
-            <div className="three-body__dot"></div>
-            <div className="three-body__dot"></div>
-          </div>
+    <div 
+      ref={heroRef}
+      id="hero" 
+      className="relative h-dvh w-screen overflow-x-hidden" 
+      style={{ backgroundColor: "#dfdff0", cursor: "none" }}
+    >
+      {/* Custom Cursor - Circular */}
+      {isInHero && !isClicked && shouldShowCursor && (
+        <div
+          ref={cursorRef}
+          onClick={handleScrollDown}
+          className="fixed w-20 h-20 rounded-full bg-black text-white flex items-center justify-center pointer-events-auto z-50 cursor-pointer hover:scale-110 border-2 border-white"
+          style={{
+            left: "0px",
+            top: "0px",
+            transform: "translate(-50%, -50%)",
+            willChange: "transform",
+            transition: "none",
+            pointerEvents: "auto",
+          }}
+        >
+          <span className="text-xs font-medium">ABOUT</span>
         </div>
       )}
+      {/* Social icons */}
+      <div ref={socialIconsRef} className="absolute top-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-4 hero-link-container">
+        <a
+          href="https://github.com/Ibrahim-Lmlilas"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-black hover:opacity-70 transition-opacity hero-link"
+        >
+          <FaGithub className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8" />
+        </a>
+        <a
+          href="https://www.linkedin.com/in/ibrahim-lmlilas-346102334/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-black hover:opacity-70 transition-opacity hero-link"
+        >
+          <FaLinkedin className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8" />
+        </a>
+       
+      </div>
 
+      {/* Grid background */}
       <div
-        id="video-frame"
-        className="relative z-10 h-dvh w-screen overflow-hidden rounded-lg bg-blue-75"
-      >
-        <div>
-          <div className="mask-clip-path absolute-center absolute z-50 size-64 cursor-pointer overflow-hidden rounded-lg">
-            <VideoPreview>
-              <div
-                onClick={handleMiniVdClick}
-                className="origin-center scale-50 opacity-0 transition-all duration-500 ease-in hover:scale-100 hover:opacity-100"
-              >
-                <video
-                  ref={nextVdRef}
-                  src={getVideoSrc((currentIndex % totalVideos) + 1)}
-                  loop
-                  muted
-                  id="current-video"
-                  className="size-64 origin-center scale-150 object-cover object-center"
-                  onLoadedData={handleVideoLoad}
-                />
-              </div>
-            </VideoPreview>
-          </div>
+        className="absolute inset-0 z-0 opacity-30"
+        style={{
+          backgroundImage: `
+            linear-gradient(to right, rgba(0, 0, 0, 0.1) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 1px, transparent 1px)
+          `,
+          backgroundSize: "20px 20px",
+        }}
+      />
 
-          <video
-            ref={nextVdRef}
-            src={getVideoSrc(currentIndex)}
-            loop
-            muted
-            id="next-video"
-            className="absolute-center invisible absolute z-20 size-64 object-cover object-center"
-            onLoadedData={handleVideoLoad}
-          />
-          <video
-            src={getVideoSrc(
-              currentIndex === totalVideos - 1 ? 1 : currentIndex
-            )}
-            autoPlay
-            loop
-            muted
-            className="absolute left-0 top-0 size-full object-cover object-center"
-            onLoadedData={handleVideoLoad}
-          />
+      {/* Scrolling text loop */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 w-[95%] max-w-[90vw]">
+        <div className="overflow-hidden">
+          <div className="scrolling-container flex whitespace-nowrap">
+            {/* First set */}
+            <div className="scrolling-content flex">
+              {scrollingText.map((text, index) => (
+                <span
+                  key={`first-${index}`}
+                  className="special-font hero-heading text-black mx-8 inline-block text-7xl sm:text-8xl md:text-[20rem] lg:text-[22rem]"
+                >
+                  <b>{text}</b>
+                </span>
+              ))}
+            </div>
+            {/* Duplicate set for seamless loop */}
+            <div className="scrolling-content flex">
+              {scrollingText.map((text, index) => (
+                <span
+                  key={`second-${index}`}
+                  className="special-font hero-heading text-black mx-8 inline-block text-7xl sm:text-8xl md:text-[8rem] lg:text-[10rem]"
+                >
+                  <b>{text}</b>
+                </span>
+              ))}
         </div>
-
-        <h1 className="special-font hero-heading absolute bottom-5 right-5 z-40 text-blue-75">
-          G<b>A</b>MING
-        </h1>
-
-        <div className="absolute left-0 top-0 z-40 size-full">
-          <div className="mt-24 px-5 sm:px-10">
-            <h1 className="special-font hero-heading text-blue-100">
-              redefi<b>n</b>e
-            </h1>
-
-            <p className="mb-5 max-w-64 font-robert-regular text-blue-100">
-              Enter the Metagame Layer <br /> Unleash the Play Economy
-            </p>
-
-            <Button
-              id="watch-trailer"
-              title="Watch trailer"
-              leftIcon={<TiLocationArrow />}
-              containerClass="bg-yellow-300 flex-center gap-1"
-            />
           </div>
         </div>
       </div>
 
-      <h1 className="special-font hero-heading absolute bottom-5 right-5 text-black">
-        G<b>A</b>MING
+
+
+      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 text-center">
+        <h1 className="special-font hero-heading text-black text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4">
+          <b>F</b>ullstack <b>D</b>eveloper
       </h1>
+        <p className="text-gray-700 text-base sm:text-lg md:text-xl max-w-2xl mx-auto px-5">
+          Passionate full stack developer exploring latest web development trends and best practices.
+        </p>
+      </div>
+
+      {/* Scroll Down indicator */}
+      <button
+        data-scroll-down
+        onClick={handleScrollDown}
+        className="absolute bottom-5 left-5 z-30 cursor-pointer hover:opacity-70 transition-opacity"
+      >
+        <span className="text-black uppercase text-sm font-medium">SCROLL DOWN</span>
+      </button>
     </div>
   );
 };
