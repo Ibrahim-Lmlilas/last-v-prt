@@ -50,10 +50,12 @@ const Contact = () => {
             Thank You
           </p>
 
-          <AnimatedTitle
-            title="<b>Thank you for</b><br /> <b>reaching here</b>, <br /> to <b>contact me</b> click <br /> on the <b>button below</b>"
-            className="special-font !md:text-[6.2rem] w-full font-zentry !text-5xl !font-black !leading-[.9]"
-          />
+          <div className="hidden md:block w-full">
+            <AnimatedTitle
+              title="<b>Thank you for</b><br /> <b>reaching here</b>, <br /> to <b>contact me</b> click <br /> on the <b>button below</b>"
+              className="special-font !md:text-[6.2rem] w-full font-zentry !text-5xl !font-black !leading-[.9]"
+            />
+          </div>
 
           <Button 
             title="contact us" 

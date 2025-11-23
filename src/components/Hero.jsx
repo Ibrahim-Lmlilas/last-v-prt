@@ -1,18 +1,46 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 
 const Hero = () => {
-  const scrollingText = ["IBRAHIM.LMLILAS  ","IBRAHIM.LMLILAS  ","IBRAHIM.LMLILAS  ","IBRAHIM.LMLILAS  "];
+  const scrollingText = useMemo(() => ["IBRAHIM.LMLILAS  ","IBRAHIM.LMLILAS  ","IBRAHIM.LMLILAS  ","IBRAHIM.LMLILAS  "], []);
   const [isInHero, setIsInHero] = useState(false);
   const [isClicked, setIsClicked] = useState(false);
   const [shouldShowCursor, setShouldShowCursor] = useState(false);
   const heroRef = useRef(null);
   const socialIconsRef = useRef(null);
   const cursorRef = useRef(null);
+  const navbarRef = useRef(null);
+  const scrollDownButtonRef = useRef(null);
+  const rafIdRef = useRef(null);
+  const isDesktopRef = useRef(window.matchMedia("(min-width: 768px)").matches);
+
+  // Cache refs on mount
+  useEffect(() => {
+    navbarRef.current = document.querySelector('nav');
+    scrollDownButtonRef.current = document.querySelector('[data-scroll-down]');
+    
+    // Update desktop check on resize
+    const mediaQuery = window.matchMedia("(min-width: 768px)");
+    const handleResize = () => {
+      isDesktopRef.current = mediaQuery.matches;
+    };
+    mediaQuery.addEventListener('change', handleResize);
+    
+    return () => {
+      mediaQuery.removeEventListener('change', handleResize);
+    };
+  }, []);
 
   useEffect(() => {
     const handleMouseMove = (e) => {
-      if (heroRef.current) {
+      // Cancel previous animation frame
+      if (rafIdRef.current) {
+        cancelAnimationFrame(rafIdRef.current);
+      }
+
+      rafIdRef.current = requestAnimationFrame(() => {
+        if (!heroRef.current) return;
+
         const rect = heroRef.current.getBoundingClientRect();
         const isInside = (
           e.clientX >= rect.left &&
@@ -21,14 +49,14 @@ const Hero = () => {
           e.clientY <= rect.bottom
         );
         
-        setIsInHero(isInside);
+        // Only update state if changed to prevent unnecessary re-renders
+        setIsInHero(prev => prev !== isInside ? isInside : prev);
         
         if (isInside) {
           // Check if mouse is over navbar
-          const navbar = document.querySelector('nav');
           let isOverNavbar = false;
-          if (navbar) {
-            const navRect = navbar.getBoundingClientRect();
+          if (navbarRef.current) {
+            const navRect = navbarRef.current.getBoundingClientRect();
             isOverNavbar = (
               e.clientX >= navRect.left &&
               e.clientX <= navRect.right &&
@@ -49,11 +77,10 @@ const Hero = () => {
             );
           }
           
-          // Check if mouse is over scroll down button (bottom left)
-          const scrollDownButton = document.querySelector('[data-scroll-down]');
+          // Check if mouse is over scroll down button
           let isOverScrollButton = false;
-          if (scrollDownButton) {
-            const buttonRect = scrollDownButton.getBoundingClientRect();
+          if (scrollDownButtonRef.current) {
+            const buttonRect = scrollDownButtonRef.current.getBoundingClientRect();
             isOverScrollButton = (
               e.clientX >= buttonRect.left &&
               e.clientX <= buttonRect.right &&
@@ -64,7 +91,7 @@ const Hero = () => {
           
           // Show cursor only if not over navbar, social icons, or scroll button
           const showCursor = !isOverNavbar && !isOverSocialIcons && !isOverScrollButton;
-          setShouldShowCursor(showCursor);
+          setShouldShowCursor(prev => prev !== showCursor ? showCursor : prev);
           
           // Update position directly using ref for instant response (no re-render)
           if (cursorRef.current && showCursor) {
@@ -72,18 +99,21 @@ const Hero = () => {
             cursorRef.current.style.top = `${e.clientY}px`;
           }
         } else {
-          setShouldShowCursor(false);
+          setShouldShowCursor(prev => prev ? false : prev);
         }
-      }
+      });
     };
 
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
+      if (rafIdRef.current) {
+        cancelAnimationFrame(rafIdRef.current);
+      }
     };
   }, []);
 
-  const handleScrollDown = () => {
+  const handleScrollDown = useCallback(() => {
     setIsClicked(true);
     setIsInHero(false);
     const aboutSection = document.getElementById("about");
@@ -94,11 +124,11 @@ const Hero = () => {
     setTimeout(() => {
       setIsClicked(false);
     }, 1000);
-  };
+  }, []);
 
   useEffect(() => {
-    // Hide default cursor when in hero section
-    if (isInHero) {
+    // Hide default cursor when in hero section (desktop only)
+    if (isInHero && isDesktopRef.current) {
       document.body.style.cursor = "none";
     } else {
       document.body.style.cursor = "auto";
@@ -116,12 +146,12 @@ const Hero = () => {
       className="relative h-dvh w-screen overflow-x-hidden" 
       style={{ backgroundColor: "#dfdff0", cursor: "none" }}
     >
-      {/* Custom Cursor - Circular */}
+      {/* Custom Cursor - Circular (Desktop only) */}
       {isInHero && !isClicked && shouldShowCursor && (
         <div
           ref={cursorRef}
           onClick={handleScrollDown}
-          className="fixed w-20 h-20 rounded-full bg-black text-white flex items-center justify-center pointer-events-auto z-50 cursor-pointer hover:scale-110 border-2 border-white"
+          className="hidden md:flex fixed w-16 h-16 md:w-20 md:h-20 rounded-full bg-black text-white items-center justify-center pointer-events-auto z-50 cursor-pointer hover:scale-110 border-2 border-white"
           style={{
             left: "0px",
             top: "0px",
@@ -131,18 +161,18 @@ const Hero = () => {
             pointerEvents: "auto",
           }}
         >
-          <span className="text-xs font-medium">ABOUT</span>
+          <span className="text-[10px] md:text-xs font-medium">ABOUT</span>
         </div>
       )}
       {/* Social icons */}
-      <div ref={socialIconsRef} className="absolute top-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-4 hero-link-container">
+      <div ref={socialIconsRef} className="absolute top-3 md:top-5 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 md:gap-4 hero-link-container">
         <a
           href="https://github.com/Ibrahim-Lmlilas"
           target="_blank"
           rel="noopener noreferrer"
           className="text-black hover:opacity-70 transition-opacity hero-link"
         >
-          <FaGithub className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8" />
+          <FaGithub className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 lg:w-8 lg:h-8" />
         </a>
         <a
           href="https://www.linkedin.com/in/ibrahim-lmlilas-346102334/"
@@ -150,9 +180,8 @@ const Hero = () => {
           rel="noopener noreferrer"
           className="text-black hover:opacity-70 transition-opacity hero-link"
         >
-          <FaLinkedin className="w-6 h-6 sm:w-7 sm:h-7 md:w-8 md:h-8" />
+          <FaLinkedin className="w-5 h-5 sm:w-6 sm:h-6 md:w-7 md:h-7 lg:w-8 lg:h-8" />
         </a>
-       
       </div>
 
       {/* Grid background */}
@@ -176,7 +205,7 @@ const Hero = () => {
               {scrollingText.map((text, index) => (
                 <span
                   key={`first-${index}`}
-                  className="special-font hero-heading text-black mx-8 inline-block text-7xl sm:text-8xl md:text-[20rem] lg:text-[22rem]"
+                  className="special-font hero-heading text-black mx-4 sm:mx-6 md:mx-8 inline-block text-6xl sm:text-7xl md:text-8xl lg:text-[20rem] xl:text-[22rem]"
                 >
                   <b>{text}</b>
                 </span>
@@ -187,7 +216,7 @@ const Hero = () => {
               {scrollingText.map((text, index) => (
                 <span
                   key={`second-${index}`}
-                  className="special-font hero-heading text-black mx-8 inline-block text-7xl sm:text-8xl md:text-[8rem] lg:text-[10rem]"
+                  className="special-font hero-heading text-black mx-4 sm:mx-6 md:mx-8 inline-block text-6xl sm:text-7xl md:text-8xl lg:text-[20rem] xl:text-[22rem]"
                 >
                   <b>{text}</b>
                 </span>
@@ -199,20 +228,21 @@ const Hero = () => {
 
 
 
-      <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 text-center">
-        <h1 className="special-font hero-heading text-black text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4">
+      <div className="absolute bottom-5 md:bottom-5 left-1/2 -translate-x-1/2 z-20 text-center px-4">
+        <h1 className="special-font hero-heading text-black text-2xl sm:text-3xl md:text-5xl lg:text-6xl xl:text-7xl mb-2 md:mb-4 whitespace-nowrap md:whitespace-normal">
           <b>F</b>ullstack <b>D</b>eveloper
       </h1>
-        <p className="text-gray-700 text-base sm:text-lg md:text-xl max-w-2xl mx-auto px-5">
+        <p className="text-gray-700 text-xs sm:text-sm md:text-lg lg:text-xl max-w-xs sm:max-w-sm md:max-w-2xl mx-auto px-2 md:px-5 leading-tight md:leading-normal">
           Passionate full stack developer exploring latest web development trends and best practices.
         </p>
       </div>
 
       {/* Scroll Down indicator */}
       <button
+        ref={scrollDownButtonRef}
         data-scroll-down
         onClick={handleScrollDown}
-        className="absolute bottom-5 left-5 z-30 cursor-pointer hover:opacity-70 transition-opacity"
+        className="hidden md:block absolute bottom-5 left-5 z-30 cursor-pointer hover:opacity-70 transition-opacity"
       >
         <span className="text-black uppercase text-sm font-medium">SCROLL DOWN</span>
       </button>

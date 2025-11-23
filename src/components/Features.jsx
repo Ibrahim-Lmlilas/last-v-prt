@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { TiLocationArrow } from "react-icons/ti";
 import { FaGithub, FaGlobe, FaBuilding, FaLink } from "react-icons/fa";
 import axios from "axios";
@@ -16,23 +16,47 @@ export const BentoTilt = ({ children, className = "" }) => {
 export const GitHubReadmeCard = ({ githubUrl }) => {
   const [profileData, setProfileData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const abortControllerRef = useRef(null);
 
   useEffect(() => {
     const fetchGitHubProfile = async () => {
+      if (!githubUrl) return;
+
+      // Cancel previous request if exists
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+
+      abortControllerRef.current = new AbortController();
+      const username = githubUrl.split('/').pop();
+
       try {
-        const username = githubUrl.split('/').pop();
-        const response = await axios.get(`https://api.github.com/users/${username}`);
+        const response = await axios.get(`https://api.github.com/users/${username}`, {
+          signal: abortControllerRef.current.signal,
+          headers: {
+            'Accept': 'application/vnd.github.v3+json',
+          },
+        });
         setProfileData(response.data);
       } catch (error) {
-        console.error('Error fetching GitHub profile:', error);
+        if (error.name !== 'CanceledError' && error.name !== 'AbortError') {
+          // Silently handle rate limit or API errors
+          if (error.response?.status !== 403 && error.response?.status !== 429) {
+            console.error('Error fetching GitHub profile:', error.message);
+          }
+        }
       } finally {
         setLoading(false);
       }
     };
 
-    if (githubUrl) {
-      fetchGitHubProfile();
-    }
+    fetchGitHubProfile();
+
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
   }, [githubUrl]);
 
   if (loading) {
@@ -54,6 +78,7 @@ export const GitHubReadmeCard = ({ githubUrl }) => {
             src="https://capsule-render.vercel.app/api?type=waving&color=01C363&height=120&section=header" 
             alt="Header"
             className="mb-4"
+            loading="lazy"
           />
 
         <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -66,6 +91,7 @@ export const GitHubReadmeCard = ({ githubUrl }) => {
                   src={profileData.avatar_url}
                   alt={profileData.name || profileData.login}
                   className="w-32 h-32 rounded-full border-4 border-gray-700 mx-auto"
+                  loading="lazy"
                 />
               </div>
 
@@ -119,6 +145,7 @@ export const GitHubReadmeCard = ({ githubUrl }) => {
             src="https://readme-typing-svg.herokuapp.com/?color=01C363&size=35&center=true&vCenter=true&width=1000&lines=HELLO,+MY+NAME+is+Ibrahim+Lmlilas;I%27m+20+years+old;I+from+Morocco;I+am+a+Full+Stack+Developer;Laureate+at+Youcode.;Be+Welcome!+:%29)" 
             alt="Typing Animation"
             className="mb-4"
+            loading="lazy"
           />
 
           <hr className="my-4 border-gray-600" />
@@ -137,6 +164,7 @@ export const GitHubReadmeCard = ({ githubUrl }) => {
               alt="github-snake" 
               src="https://raw.githubusercontent.com/tobiasmeyhoefer/tobiasmeyhoefer/output/github-snake.svg" 
               className="w-full h-auto"
+              loading="lazy"
             />
           </picture>
 
@@ -160,8 +188,17 @@ export const BentoCard = ({ src, imageSrc, title, description, isComingSoon, git
   const [cursorPosition, setCursorPosition] = useState({ x: 0, y: 0 });
   const [hoverOpacity, setHoverOpacity] = useState(0);
   const hoverButtonRef = useRef(null);
+  const rafIdRef = useRef(null);
 
-  const handleMouseMove = (event) => {
+  const handleMouseMove = useCallback((event) => {
+    if (!hoverButtonRef.current) return;
+
+    // Cancel previous animation frame
+    if (rafIdRef.current) {
+      cancelAnimationFrame(rafIdRef.current);
+    }
+
+    rafIdRef.current = requestAnimationFrame(() => {
     if (!hoverButtonRef.current) return;
     const rect = hoverButtonRef.current.getBoundingClientRect();
 
@@ -169,10 +206,25 @@ export const BentoCard = ({ src, imageSrc, title, description, isComingSoon, git
       x: event.clientX - rect.left,
       y: event.clientY - rect.top,
     });
-  };
+    });
+  }, []);
 
-  const handleMouseEnter = () => setHoverOpacity(1);
-  const handleMouseLeave = () => setHoverOpacity(0);
+  const handleMouseEnter = useCallback(() => setHoverOpacity(1), []);
+  const handleMouseLeave = useCallback(() => {
+    setHoverOpacity(0);
+    if (rafIdRef.current) {
+      cancelAnimationFrame(rafIdRef.current);
+    }
+  }, []);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current) {
+        cancelAnimationFrame(rafIdRef.current);
+      }
+    };
+  }, []);
 
   return (
     <div className="relative size-full overflow-hidden">
@@ -181,6 +233,7 @@ export const BentoCard = ({ src, imageSrc, title, description, isComingSoon, git
           src={imageSrc}
           alt={title}
           className="absolute left-0 top-0 size-full object-cover object-center scale-125"
+          loading="lazy"
         />
       ) : (
       <video
@@ -188,14 +241,16 @@ export const BentoCard = ({ src, imageSrc, title, description, isComingSoon, git
         loop
         muted
         autoPlay
-          className="absolute left-0 top-0 size-full object-cover object-center scale-125"
+        playsInline
+        preload="metadata"
+        className="absolute left-0 top-0 size-full object-cover object-center scale-125"
       />
       )}
       <div className={`relative z-10 flex size-full flex-col justify-between p-5 ${textBlack ? 'text-black' : 'text-blue-50'}`}>
         <div>
           <h1 className="bento-title special-font">{title}</h1>
           {description && (
-            <p className={`mt-3 max-w-64 text-xs md:text-base ${textBlack ? 'text-black' : 'text-white'}`}>{description}</p>
+            <p className={`mt-3 max-w-64 text-xs sm:text-sm md:text-base ${textBlack ? 'text-black' : 'text-white'}`}>{description}</p>
           )}
         </div>
 
@@ -256,14 +311,14 @@ const Features = () => (
         </p>
       </div>
 
-      <div className="grid h-[135vh] w-full grid-cols-2 grid-rows-3 gap-7">
-        <BentoTilt className="bento-tilt_1 row-span-1 md:col-span-1 md:row-span-2">
+      <div className="grid h-auto min-h-[135vh] w-full grid-cols-2 grid-rows-3 gap-4 sm:gap-5 md:gap-7">
+        <BentoTilt className="bento-tilt_1 hidden md:block row-span-1 md:col-span-1 md:row-span-2">
           <GitHubReadmeCard
             githubUrl="https://github.com/Ibrahim-Lmlilas"
-          />
-        </BentoTilt>
+        />
+      </BentoTilt>
 
-        <BentoTilt className="bento-tilt_1 row-span-1 ms-32 md:col-span-1 md:ms-0">
+        <BentoTilt className="bento-tilt_1 row-span-1 col-span-2 ms-0 md:col-span-1 md:row-span-1">
           <BentoCard
             src="videos/Frame-20.mp4"
             title={
@@ -276,7 +331,7 @@ const Features = () => (
           />
         </BentoTilt>
 
-        <BentoTilt className="bento-tilt_1 me-14 md:col-span-1 md:me-0">
+        <BentoTilt className="bento-tilt_1 row-span-1 col-span-2 md:col-span-1 md:me-0">
           <BentoCard
             src="videos/Square-Pics-[remix].mp4"
             title={
@@ -289,7 +344,7 @@ const Features = () => (
           />
         </BentoTilt>
 
-        <BentoTilt className="bento-tilt_2">
+        <BentoTilt className="bento-tilt_2 hidden md:block col-span-2 md:col-span-1">
           <BentoCard
             imageSrc="img/image copy.png"
             title={
@@ -303,7 +358,7 @@ const Features = () => (
           />
         </BentoTilt>
 
-        <BentoTilt className="bento-tilt_2">
+        <BentoTilt className="bento-tilt_1 row-span-1 col-span-2 md:col-span-1 md:me-0">
         <BentoCard
             src="videos/Showreel_-Web-gallery-[remix].mp4"
             title={
