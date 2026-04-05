@@ -143,7 +143,7 @@ const Hero = () => {
     <div 
       ref={heroRef}
       id="hero" 
-      className="relative h-dvh w-screen overflow-x-hidden" 
+      className="relative isolate z-[25] h-dvh w-screen overflow-x-hidden" 
       style={{ backgroundColor: "#dfdff0", cursor: "none" }}
     >
       {/* Custom Cursor - Circular (Desktop only) */}

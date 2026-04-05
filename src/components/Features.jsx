@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { TiLocationArrow } from "react-icons/ti";
-import { FaGithub, FaGlobe, FaBuilding, FaLink } from "react-icons/fa";
+import { FaGithub, FaGlobe, FaBuilding } from "react-icons/fa";
 import axios from "axios";
 
 export const BentoTilt = ({ children, className = "" }) => {
@@ -15,38 +16,52 @@ export const BentoTilt = ({ children, className = "" }) => {
 
 export const GitHubReadmeCard = ({ githubUrl }) => {
   const [profileData, setProfileData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [isVisible, setIsVisible] = useState(false);
+  const [fetchFinished, setFetchFinished] = useState(false);
+  const containerRef = useRef(null);
   const abortControllerRef = useRef(null);
 
   useEffect(() => {
-    const fetchGitHubProfile = async () => {
-      if (!githubUrl) return;
+    const el = containerRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setIsVisible(true);
+      },
+      { rootMargin: "40px 0px", threshold: 0.02 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
-      // Cancel previous request if exists
+  useEffect(() => {
+    if (!isVisible || !githubUrl) return;
+    setFetchFinished(false);
+
+    const fetchGitHubProfile = async () => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }
 
       abortControllerRef.current = new AbortController();
-      const username = githubUrl.split('/').pop();
+      const username = githubUrl.split("/").pop();
 
       try {
         const response = await axios.get(`https://api.github.com/users/${username}`, {
           signal: abortControllerRef.current.signal,
           headers: {
-            'Accept': 'application/vnd.github.v3+json',
+            Accept: "application/vnd.github.v3+json",
           },
         });
         setProfileData(response.data);
       } catch (error) {
-        if (error.name !== 'CanceledError' && error.name !== 'AbortError') {
-          // Silently handle rate limit or API errors
+        if (error.name !== "CanceledError" && error.name !== "AbortError") {
           if (error.response?.status !== 403 && error.response?.status !== 429) {
-            console.error('Error fetching GitHub profile:', error.message);
+            console.error("Error fetching GitHub profile:", error.message);
           }
         }
       } finally {
-        setLoading(false);
+        setFetchFinished(true);
       }
     };
 
@@ -57,21 +72,19 @@ export const GitHubReadmeCard = ({ githubUrl }) => {
         abortControllerRef.current.abort();
       }
     };
-  }, [githubUrl]);
-
-  if (loading) {
-    return (
-      <div className="relative size-full overflow-hidden bg-gray-900 flex items-center justify-center">
-        <div className="text-blue-50">Loading...</div>
-      </div>
-    );
-  }
+  }, [isVisible, githubUrl]);
 
   return (
-    
-    <div className="relative size-full overflow-hidden bg-gray-900">
-      
-      <div className="relative z-10 size-full overflow-y-auto p-5 text-blue-50">
+    <div
+      ref={containerRef}
+      className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-gray-900 [contain:layout]"
+    >
+      {!isVisible ? null : !fetchFinished ? (
+        <div className="absolute inset-0 z-10 flex items-center justify-center">
+          <div className="text-blue-50">Loading...</div>
+        </div>
+      ) : (
+      <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-5 text-blue-50">
         {/* Capsule Render Header */}
         <img 
             width="100%" 
@@ -150,23 +163,16 @@ export const GitHubReadmeCard = ({ githubUrl }) => {
 
           <hr className="my-4 border-gray-600" />
 
-          {/* GitHub Snake Animation */}
-          <picture className="w-full mt-4">
-            <source 
-              media="(prefers-color-scheme: dark)" 
-              srcSet="https://raw.githubusercontent.com/tobiasmeyhoefer/tobiasmeyhoefer/output/github-snake-dark.svg" 
-            />
-            <source 
-              media="(prefers-color-scheme: light)" 
-              srcSet="https://raw.githubusercontent.com/tobiasmeyhoefer/tobiasmeyhoefer/output/github-snake.svg" 
-            />
-            <img 
-              alt="github-snake" 
-              src="https://raw.githubusercontent.com/tobiasmeyhoefer/tobiasmeyhoefer/output/github-snake.svg" 
-              className="w-full h-auto"
-              loading="lazy"
-            />
-          </picture>
+          {/* Contribution-style graphic (local asset — avoids raw.githubusercontent.com DNS / wrong-repo URLs) */}
+          <img
+            src="/img/contributions-snake.svg"
+            alt=""
+            className="mt-4 w-full h-auto rounded-md border border-gray-700"
+            width={720}
+            height={160}
+            loading="lazy"
+            decoding="async"
+          />
 
           {/* GitHub Link Button */}
           <a
@@ -180,6 +186,48 @@ export const GitHubReadmeCard = ({ githubUrl }) => {
           </a>
         </div>
       </div>
+      )}
+    </div>
+  );
+};
+
+const LazyAutoplayVideo = ({ src, className }) => {
+  const wrapRef = useRef(null);
+  const videoRef = useRef(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([e]) => setInView(e.isIntersecting),
+      { rootMargin: "120px 0px", threshold: 0.05 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (inView) {
+      v.play().catch(() => {});
+    } else {
+      v.pause();
+    }
+  }, [inView]);
+
+  return (
+    <div ref={wrapRef} className="absolute inset-0 overflow-hidden">
+      <video
+        ref={videoRef}
+        src={src}
+        loop
+        muted
+        playsInline
+        preload="none"
+        className={className}
+      />
     </div>
   );
 };
@@ -236,15 +284,10 @@ export const BentoCard = ({ src, imageSrc, title, description, isComingSoon, git
           loading="lazy"
         />
       ) : (
-      <video
-        src={src}
-        loop
-        muted
-        autoPlay
-        playsInline
-        preload="metadata"
-        className="absolute left-0 top-0 size-full object-cover object-center scale-125"
-      />
+        <LazyAutoplayVideo
+          src={src}
+          className="absolute left-0 top-0 size-full object-cover object-center scale-125"
+        />
       )}
       <div className={`relative z-10 flex size-full flex-col justify-between p-5 ${textBlack ? 'text-black' : 'text-blue-50'}`}>
         <div>
@@ -299,8 +342,16 @@ export const BentoCard = ({ src, imageSrc, title, description, isComingSoon, git
   );
 };
 
-const Features = () => (
-  <section id="projects" className="bg-black pb-52">
+const Features = () => {
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      requestAnimationFrame(() => ScrollTrigger.refresh());
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  return (
+  <section id="projects" className="relative z-10 bg-black pb-52">
     <div className="container mx-auto px-3 md:px-10">
       <div className="px-5 py-20 flex flex-col items-center text-center">
         <h1 className="special-font hero-heading text-blue-50 text-4xl sm:text-5xl md:text-6xl lg:text-7xl mb-4">
@@ -311,7 +362,7 @@ const Features = () => (
         </p>
       </div>
 
-      <div className="grid h-auto min-h-[135vh] w-full grid-cols-2 grid-rows-3 gap-4 sm:gap-5 md:gap-7">
+      <div className="grid h-auto min-h-[135vh] w-full min-h-0 grid-cols-2 gap-4 sm:gap-5 md:gap-7 [grid-template-rows:repeat(3,minmax(0,1fr))]">
         <BentoTilt className="bento-tilt_1 hidden md:block row-span-1 md:col-span-1 md:row-span-2">
           <GitHubReadmeCard
             githubUrl="https://github.com/Ibrahim-Lmlilas"
@@ -373,6 +424,7 @@ const Features = () => (
       </div>
     </div>
   </section>
-);
+  );
+};
 
 export default Features;

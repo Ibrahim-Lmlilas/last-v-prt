@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 const EducationItem = ({ schoolLogo, schoolName, degree, year, description, skills, index }) => {
   return (
@@ -8,7 +9,7 @@ const EducationItem = ({ schoolLogo, schoolName, degree, year, description, skil
       <div className='flex items-center gap-6 mb-6'>
         {schoolLogo && (
           <div className='w-20 h-20 sm:w-24 sm:h-24 bg-white rounded-xl p-3 flex-shrink-0'>
-            <img src={schoolLogo} alt={`${schoolName} logo`} className='w-full h-full object-contain' />
+            <img src={schoolLogo} alt={`${schoolName} logo`} className='w-full h-full object-contain' loading="lazy" decoding="async" />
           </div>
         )}
         <div className='flex-1'>
@@ -84,6 +85,13 @@ const Education = () => {
       ]
     }
   ];
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      requestAnimationFrame(() => ScrollTrigger.refresh());
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   return (
     <div id="education" className="min-h-dvh w-screen bg-black text-blue-50 py-20">

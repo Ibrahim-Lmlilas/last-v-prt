@@ -1,7 +1,7 @@
 import { useRef, useMemo, useState, useCallback, useEffect } from "react";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { ScrollTrigger } from "gsap/all";
 import { FaSpinner } from "react-icons/fa";
 
 import AnimatedTitle from "./AnimatedTitle";
@@ -13,19 +13,6 @@ const About = () => {
   const maskRef = useRef(null);
   const imageRef = useRef(null);
   const [imageLoaded, setImageLoaded] = useState(false);
-
-  // Preload image on mount for faster loading
-  useEffect(() => {
-    const img = new Image();
-    img.src = "img/brahim.png";
-    img.onload = () => {
-      setImageLoaded(true);
-    };
-    // Cleanup
-    return () => {
-      img.onload = null;
-    };
-  }, []);
 
   // Memoize animation config with optimized properties
   const animationConfig = useMemo(() => ({
@@ -53,6 +40,7 @@ const About = () => {
         scrub: 0.5,
         pin: true,
         pinSpacing: true,
+        pinReparent: true,
         invalidateOnRefresh: true,
         anticipatePin: 1,
         fastScrollEnd: true, // Optimize for fast scrolling
@@ -86,6 +74,13 @@ const About = () => {
     };
   }, { scope: clipRef, dependencies: [animationConfig] });
 
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      requestAnimationFrame(() => ScrollTrigger.refresh());
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
+
   return (
     <div id="about" className="min-h-screen w-screen">
       <div className="relative mb-8 mt-36 flex flex-col items-center gap-5 px-4">
@@ -97,21 +92,18 @@ const About = () => {
           title="Ibr<b>a</b>him L<b>m</b>lil<b>a</b>s, <b>20</b><b>a</b>ns"
           containerClass="mt-5 !text-black text-center"
         />
-
-        <div className="about-subtext max-w-2xl">
-          <p className="text-gray-500 text-sm sm:text-base">
-            As a passionate and self-taught full stack developer, I'm always eager to explore the latest trends and best practices in web development. My solid skill set has been honed through personal projects and online courses, allowing me to deliver versatile and valuable contributions to any development team.
-          </p>
-        </div>
       </div>
 
-      <div ref={clipRef} className="h-dvh w-screen" id="clip">
+      <div
+        ref={clipRef}
+        className="relative flex h-dvh w-screen flex-col items-center justify-start overflow-x-hidden overflow-y-auto pt-6 pb-8 md:pt-10 md:pb-10"
+        id="clip"
+      >
         <div 
           ref={maskRef} 
           className="mask-clip-path about-image"
           style={{ 
             willChange: "width, height, border-radius",
-            contain: "layout style paint", // CSS containment for performance
           }}
         >
           {/* Loading Icon */}
@@ -131,19 +123,23 @@ const About = () => {
             ref={imageRef}
             src="img/brahim.png"
             alt="Ibrahim Lmlilas"
-            loading="eager"
+            loading="lazy"
             decoding="async"
-            fetchpriority="high"
             onLoad={handleImageLoad}
-            className={`absolute left-0 top-0 size-full object-cover transition-opacity duration-300 ${
+            className={`absolute inset-0 size-full object-cover object-center transition-opacity duration-300 ${
               imageLoaded ? "opacity-100" : "opacity-0"
             }`}
             style={{ 
               willChange: imageLoaded ? "auto" : "transform, opacity",
-              transform: "translateZ(0)", // Force GPU acceleration
-              contentVisibility: "auto", // Optimize rendering
+              transform: "translateZ(0)",
             }}
           />
+        </div>
+
+        <div className="about-subtext mt-5 max-w-2xl md:mt-8">
+          <p className="text-gray-600 text-sm sm:text-base">
+            As a passionate and self-taught full stack developer, I&apos;m always eager to explore the latest trends and best practices in web development. My solid skill set has been honed through personal projects and online courses, allowing me to deliver versatile and valuable contributions to any development team.
+          </p>
         </div>
       </div>
     </div>

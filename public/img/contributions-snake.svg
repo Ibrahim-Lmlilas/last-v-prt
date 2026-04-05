@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 160" role="img" aria-label="Contribution-style decoration">
+  <rect width="720" height="160" fill="#0d1117" rx="8"/>
+  <g fill="#39d353" opacity="0.9">
+    <rect x="24" y="56" width="14" height="14" rx="2"/>
+    <rect x="44" y="56" width="14" height="14" rx="2"/>
+    <rect x="64" y="56" width="14" height="14" rx="2"/>
+    <rect x="84" y="56" width="14" height="14" rx="2"/>
+    <rect x="104" y="56" width="14" height="14" rx="2"/>
+    <rect x="124" y="76" width="14" height="14" rx="2"/>
+    <rect x="144" y="76" width="14" height="14" rx="2"/>
+    <rect x="164" y="76" width="14" height="14" rx="2"/>
+    <rect x="184" y="96" width="14" height="14" rx="2"/>
+    <rect x="204" y="96" width="14" height="14" rx="2"/>
+    <rect x="224" y="96" width="14" height="14" rx="2"/>
+    <rect x="244" y="76" width="14" height="14" rx="2"/>
+    <rect x="264" y="76" width="14" height="14" rx="2"/>
+    <rect x="284" y="56" width="14" height="14" rx="2"/>
+    <rect x="304" y="56" width="14" height="14" rx="2"/>
+    <rect x="324" y="56" width="14" height="14" rx="2"/>
+  </g>
+  <g fill="#26a641" opacity="0.75">
+    <rect x="344" y="56" width="14" height="14" rx="2"/>
+    <rect x="364" y="76" width="14" height="14" rx="2"/>
+    <rect x="384" y="96" width="14" height="14" rx="2"/>
+    <rect x="404" y="96" width="14" height="14" rx="2"/>
+    <rect x="424" y="76" width="14" height="14" rx="2"/>
+    <rect x="444" y="56" width="14" height="14" rx="2"/>
+    <rect x="464" y="56" width="14" height="14" rx="2"/>
+    <rect x="484" y="56" width="14" height="14" rx="2"/>
+  </g>
+  <text x="360" y="34" text-anchor="middle" fill="#8b949e" font-family="system-ui,sans-serif" font-size="12">GitHub activity</text>
+</svg>

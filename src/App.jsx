@@ -1,11 +1,12 @@
-import { useEffect } from "react";
-import About from "./components/About";
+import { lazy, Suspense, useEffect } from "react";
 import Hero from "./components/Hero";
 import NavBar from "./components/Navbar";
-import Features from "./components/Features";
-import Story from "./components/Story";
-import Contact from "./components/Contact";
-import Footer from "./components/Footer";
+
+const About = lazy(() => import("./components/About"));
+const Features = lazy(() => import("./components/Features"));
+const Story = lazy(() => import("./components/Story"));
+const Contact = lazy(() => import("./components/Contact"));
+const Footer = lazy(() => import("./components/Footer"));
 
 function App() {
   useEffect(() => {
@@ -34,11 +35,21 @@ function App() {
     <main className="relative min-h-screen w-screen overflow-x-hidden">
       <NavBar />
       <Hero />
-      <About />
-      <Features />
-      <Story />
-      <Contact />
-      <Footer />
+      <Suspense fallback={null}>
+        <About />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Features />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Story />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Contact />
+      </Suspense>
+      <Suspense fallback={null}>
+        <Footer />
+      </Suspense>
     </main>
   );
 }

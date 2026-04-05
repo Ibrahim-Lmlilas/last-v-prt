@@ -74,9 +74,23 @@ const NavBar = () => {
     }
   };
 
+  const isHeroOrAboutActive = activeSection === "hero" || activeSection === "about";
+
   return (
     <nav className="fixed left-0 top-0 z-50 flex h-screen flex-col justify-start pl-6 pt-6">
       <div className="relative flex flex-col gap-6 items-start">
+        <button
+          type="button"
+          onClick={() => handleNavClick("hero")}
+          className={clsx(
+            "shrink-0 rounded-md p-1 transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/80",
+            !isHeroOrAboutActive && "invert brightness-0"
+          )}
+          aria-label="Home"
+        >
+          <img src="/img/ar.svg" alt="" width={28} height={28} className="size-7" />
+        </button>
+
         {/* Fixed active indicator bar - positioned absolutely */}
         <div
           className="absolute h-5 w-1 rounded-full transition-all duration-300 ease-in-out"
@@ -88,8 +102,7 @@ const NavBar = () => {
 
         {navItems.map((item) => {
           const isActive = activeSection === item.id;
-          const isHeroOrAboutActive = activeSection === "hero" || activeSection === "about";
-          
+
           return (
             <button
               key={item.id}
